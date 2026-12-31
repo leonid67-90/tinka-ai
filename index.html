@@ -1,0 +1,698 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tinka AI</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#f5efe3;--panel:#fffdf7;--line:#e5dcc9;--ink:#33302a;--mut:#8a8375;--acc:#c0563a;--green:#3d7a4f;--red:#b3402e;--gold:#d8a01d}
+html,body{height:100%}
+body{font:16px/1.5 "PT Sans",Arial,sans-serif;background:var(--bg);color:var(--ink);overflow:hidden}
+button{font:inherit;cursor:pointer;border:none;background:none}
+#snowwrap{position:fixed;inset:0;pointer-events:none;z-index:50;overflow:hidden}
+#snowwrap span{position:absolute;top:-30px;color:#bcd3dd;user-select:none;animation:fall linear infinite}
+@keyframes fall{to{transform:translateY(110vh)}}
+@media (prefers-reduced-motion:reduce){#snowwrap{display:none}.bulb{animation:none!important}}
+.garland{position:fixed;top:0;left:0;right:0;height:14px;z-index:49;display:flex;justify-content:space-around;align-items:center;pointer-events:none}
+.bulb{width:9px;height:9px;border-radius:50%;animation:blink 1.6s infinite}
+.bulb:nth-child(4n+1){background:#d8453c}.bulb:nth-child(4n+2){background:#3d7a4f}.bulb:nth-child(4n+3){background:#d8a01d}.bulb:nth-child(4n+4){background:#3f6fb5}
+.bulb:nth-child(2n){animation-delay:.8s}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+#auth{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#20303f,#2e4a5a)}
+#auth .card{background:#fffdf7;border-radius:14px;padding:28px;max-width:380px;width:92%;box-shadow:0 8px 30px rgba(0,0,0,.35)}
+#auth h1{font-size:22px;margin-bottom:6px}
+#auth p{color:var(--mut);font-size:14px;margin-bottom:14px}
+#auth input{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;font:inherit;margin-bottom:10px}
+#auth .err{color:var(--red);font-size:14px;min-height:20px}
+#auth button,.btn{background:var(--acc);color:#fff;padding:10px 16px;border-radius:8px}
+#app{display:none;height:100%;position:relative;z-index:1}
+#app.on{display:flex}
+aside{width:230px;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:12px}
+aside .plus{width:44px;height:44px;border-radius:10px;background:#e9e2d2;font-size:22px;color:var(--ink)}
+aside .plus:hover{background:#ded4bf}
+#chatlist{flex:1;overflow-y:auto;margin:12px 0}
+.chatitem{padding:8px 10px;border-radius:8px;cursor:pointer;font-size:15px;display:flex;justify-content:space-between;gap:6px;align-items:center}
+.chatitem:hover{background:#efe8d8}
+.chatitem.act{background:#e2d8c2}
+.chatitem .del{color:var(--mut);font-size:13px}
+.ver{color:var(--mut);font-size:12px;letter-spacing:.5px;text-align:center;padding-top:8px}
+main{flex:1;display:flex;flex-direction:column;min-width:0}
+.top{display:flex;justify-content:flex-end;padding:8px 12px;align-items:center}
+.top .brand{margin-right:auto;font-weight:bold;color:var(--acc)}
+#gear{font-size:20px;padding:6px 10px;border-radius:8px}
+#gear:hover{background:#eee6d6}
+#msgs{flex:1;overflow-y:auto;padding:10px 16px;max-width:820px;width:100%;margin:0 auto}
+.msg{margin-bottom:12px;max-width:78%;padding:10px 14px;border-radius:14px;white-space:pre-wrap;word-wrap:break-word}
+.msg.u{background:#dcebdd;margin-left:auto}
+.msg.a{background:#fffdf7;border:1px solid var(--line)}
+.msg.sys{background:#fbf3d9;border:1px solid var(--gold);color:#7a5c00;max-width:100%;font-size:14px}
+.codebox{background:#23272e;color:#e8e6df;border-radius:10px;margin:8px 0;overflow:hidden}
+.codebox .bar{display:flex;align-items:center;gap:6px;padding:6px 10px;background:#2f343d;font-size:13px}
+.codebox .bar .lang{margin-right:auto;color:#9fb3c8}
+.codebox .bar button{color:#cfd8e3;font-size:13px;padding:3px 8px;border-radius:6px;background:#3a414c}
+.codebox .bar button:hover{background:#4a5361}
+.codebox pre{padding:10px 12px;overflow-x:auto;font:13px/1.45 Consolas,monospace}
+#preview{border:1px solid var(--line);border-radius:10px;margin:8px 0;background:#fff;overflow:hidden}
+#preview .pbar{display:flex;justify-content:space-between;padding:6px 10px;background:#efe8d8;font-size:13px}
+#preview iframe{width:100%;height:320px;border:none;background:#fff}
+#preview pre.pout{max-height:160px;overflow:auto;padding:8px 12px;font:13px Consolas,monospace;background:#23272e;color:#cfe3cf}
+#inputrow{display:flex;gap:8px;padding:10px 16px 14px;max-width:820px;width:100%;margin:0 auto;align-items:flex-end}
+#inputrow input{flex:1;padding:11px 14px;border:1px solid var(--line);border-radius:12px;font:inherit;background:#fffdf7}
+#inputrow input:focus{outline:2px solid var(--acc)}
+.icb{width:44px;height:44px;border-radius:12px;background:#e9e2d2;font-size:18px;flex:none}
+.icb:hover{background:#ded4bf}
+.icb.rec{background:#b3402e;color:#fff;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(179,64,46,.25)}}
+.modal{position:fixed;inset:0;background:rgba(40,35,25,.5);z-index:70;display:none;align-items:center;justify-content:center}
+.modal.on{display:flex}
+.modal .card{background:#fffdf7;border-radius:14px;padding:22px;width:min(440px,94%);max-height:86vh;overflow-y:auto}
+.modal h2{font-size:18px;margin-bottom:12px}
+.tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.tabs button{padding:6px 12px;border-radius:8px;background:#efe8d8;font-size:14px}
+.tabs button.act{background:var(--acc);color:#fff}
+.tab{display:none}.tab.on{display:block}
+.modal label{display:block;font-size:14px;margin:10px 0 4px;color:var(--mut)}
+.modal input,.modal select,.modal textarea{width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;font:inherit}
+.modal textarea{height:90px;resize:vertical}
+.hint{font-size:13px;color:var(--mut);margin-top:6px}
+.row{display:flex;gap:8px;margin-top:12px;align-items:center}
+.row .btn{font-size:14px;padding:8px 12px}
+.codeitem{display:flex;gap:8px;align-items:center;margin:6px 0}
+.codeitem input{width:120px;padding:8px;text-align:center;font:inherit;border:1px solid var(--line);border-radius:8px}
+.ok{color:var(--green)} .bad{color:var(--red)}
+
+.msg.steps{opacity:.72;font-style:italic}
+.dots::after{content:"";display:inline-block;width:2em;text-align:left;animation:dots 1.2s steps(4,end) infinite}
+@keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+</style>
+</head>
+<body>
+<div class="garland" id="garland"></div>
+<div id="snowwrap"></div>
+
+<div id="auth"><div class="card">
+  <h1>🎄 Tinka AI</h1>
+  <div id="guestAuth">
+    <p>Введи код доступа, чтобы зайти в чат.</p>
+    <input id="codeIn" placeholder="Код доступа">
+    <div class="err" id="codeErr"></div>
+    <button id="codeBtn" class="btn">Войти</button>
+    <p style="margin-top:14px;font-size:13px"><a href="#" id="ownerLink">Я владелец сайта</a></p>
+  </div>
+  <div id="ownerAuth" style="display:none">
+    <p>Ключ создателя</p>
+    <input id="ownerKey" placeholder="Ключ создателя">
+    <p id="authSub" style="margin-top:10px"></p>
+    <input id="pw1" type="password" placeholder="Пароль">
+    <input id="pw2" type="password" placeholder="Повтори пароль">
+    <div class="err" id="authErr"></div>
+    <button id="authBtn" class="btn">Продолжить</button>
+    <p style="margin-top:10px;font-size:13px"><a href="#" id="backLink">← Вернуться ко входу по коду</a></p>
+  </div>
+</div></div>
+
+<div id="app">
+  <aside>
+    <button class="plus" id="plus" title="Новый чат">+</button>
+    <div id="chatlist"></div>
+    <div class="ver" id="ver">TINKA AI · v67</div>
+  </aside>
+  <main>
+    <div class="top">
+      <div class="brand">🎄 Tinka AI</div>
+      <button id="gear" title="Настройки">⚙</button>
+    </div>
+    <div id="msgs"></div>
+    <div id="inputrow">
+      <button class="icb" id="clip">📎</button>
+      <button class="icb" id="mic" title="Голос">🎙</button>
+      <button class="icb" id="snd" title="Озвучка">🔇</button>
+      <input id="input" placeholder="Сообщение для Tinka…">
+      <button class="icb" id="send">➤</button>
+    </div>
+    <input type="file" id="file" multiple hidden accept="image/*,.txt,.html,.js,.py,.css,.json,.csv,.md,.xml">
+  </main>
+</div>
+
+<div class="modal" id="settings"><div class="card">
+  <h2>⚙ Настройки</h2>
+  <div class="tabs">
+    <button data-t="t1" class="act">Нейронка</button>
+    <button data-t="t2">Безопасность</button>
+    <button data-t="t3">Голос</button>
+  </div>
+  <div class="tab on" id="t1">
+    <label>Ключ API (необязательно — без него встроенный бесплатный режим)</label>
+    <input id="sKey" placeholder="sk-...">
+    <label>Адрес API</label><input id="sUrl" placeholder="https://openrouter.ai/api/v1/chat/completions">
+    <label>Модель</label><input id="sModel" placeholder="openai/gpt-4o-mini">
+    <label>Правила Tinka</label><textarea id="sSys"></textarea>
+    <div class="hint">Встроенный бесплатный режим работает без ключа и регистрации.</div>
+  </div>
+  <div class="tab" id="t2">
+    <label>Смена пароля главного</label>
+    <input id="sOld" type="password" placeholder="Старый пароль">
+    <input id="sNew" type="password" placeholder="Новый пароль">
+    <button class="btn" id="sPw" style="margin-top:8px">Сменить пароль</button>
+    <div class="hint" id="sPwMsg"></div>
+    <label style="margin-top:14px">Коды доступа (4–32 символа: цифры, буквы, спецсимволы)</label>
+    <div class="codeitem"><input id="sCode" placeholder="Например J6ire72"><button class="btn" id="sAddCode">Добавить</button></div>
+    <div class="hint">Добавленные здесь коды живут только в этом браузере. Общие коды вшиты в сайт.</div>
+    <div id="codeList"></div>
+  </div>
+  <div class="tab" id="t3">
+    <label>Голос Tinka</label><select id="sVoice"></select>
+    <label>Скорость речи</label><input id="sRate" type="number" step="0.1" min="0.5" max="2">
+    <label>Распознавание голоса</label>
+    <select id="sEng"><option value="local">Локально (рекомендуется)</option><option value="auto">Авто</option><option value="cloud">Облако</option></select>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="sAuto" style="width:auto"> Отправлять сообщение сразу после голоса</label>
+  </div>
+  <div class="row"><button class="btn" id="sSave">Сохранить</button><button class="btn" id="sClose" style="background:#8a8375">Закрыть</button></div>
+</div></div>
+
+<script>
+"use strict";
+var LS={get:function(k,d){try{var v=localStorage.getItem("tinka_"+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:function(k,v){try{localStorage.setItem("tinka_"+k,JSON.stringify(v))}catch(e){}}};
+var IDENTITY="Ты — Tinka AI, дружелюбный помощник, созданный твоим хозяином (главным). Ты всегда отвечаешь по-русски. Ты никогда не называешь себя другими именами и не приписываешь себя другим компаниям: на вопрос «кто ты» отвечай «Я — Tinka AI». Отвечай коротко и по делу, код оформляй в блоках с указанием языка.";
+var state={chats:LS.get("chats",[]),cur:LS.get("cur",null),role:null,busy:false,attachments:[]};
+var $=function(id){return document.getElementById(id)};
+var FENCE=/^```/;
+
+/* ---------- Новогоднее: снег и гирлянда ---------- */
+(function(){
+  var g=$("garland");
+  for(var i=0;i<40;i++){var b=document.createElement("i");b.className="bulb";g.appendChild(b)}
+  var w=$("snowwrap"),m=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(!m)for(var j=0;j<36;j++){var s=document.createElement("span");s.textContent="❄";s.style.left=Math.random()*100+"%";
+    var sz=10+Math.random()*16;s.style.fontSize=sz+"px";s.style.opacity=(.35+Math.random()*.5).toFixed(2);
+    s.style.animationDuration=(7+Math.random()*10)+"s";s.style.animationDelay=(-Math.random()*10)+"s";w.appendChild(s)}
+})();
+
+/* ---------- Аутентификация ---------- */
+function sha(t){return crypto.subtle.digest("SHA-256",new TextEncoder().encode(t)).then(function(b){return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,"0")}).join("")})}
+function pwOk(p){return p.length>=8&&/[a-zA-Zа-яА-Я]/.test(p)&&/\d/.test(p)&&/[^a-zA-Zа-яА-Я0-9]/.test(p)}
+var OWNER_KEY="tinka-owner-2027";
+var BUILTIN=[
+  "30001a06cbcf0aca88cdc6983742dddb936cdbc0830572f3ea625e973dbb8e0f",
+  "e4f6121edad324c36838b364ea71accb0f8e529015fb7e7d092608652c161dbf",
+  "4b218c8ae22cf474343a90380ba97c55b888e6f27d453d3bb0b6d973f60b4631",
+  "93ec90446ec95aaae06ee1c5be8faeb9d77c74c3081cc365a5832eb36b247bd3",
+  "79b3f75031e95a1eb04a86d626950344fe6d2d0b1d1f062ce4553f6944dd2d6e",
+  "3f8de166c6065e61dd4db466a59e6bdb059ad7334fea70f58e7c53daf4531b8b",
+  "a78443aba2c27dbc7a565c5775536ad750f2abeb7f114b9493122f9f1537470d",
+  "c86f80ee15cf3e9edf66a882a3fb7eae962a8c5d59b04c4e10d04bc748a4e0d5",
+  "8a0495e2409b1054b4ec36b788d8c41116f5a2b7ec8061a2f09c9a69cc07ee52",
+  "b9a25ff2e4c5ab51ebb53babe24ea3a653d6fa48c61acbd36f9c45e6d94f10b1",
+  "174b068b13074abea33149e93b3d1a4f0367ea04e8c1eba68c310573e6440af5",
+  "01037d5112d4bd5c3ee02eb35fcd8b5e5e1c051051b01d891b569fadfd6f6995",
+  "adcb2efa2946db265901fa56a0089fc886ab6ba354b9d619d41c8e573b31b1d2",
+  "d3775b8992fd475776dc9d29e4b5ac24dea5304200c6164857ff670b9cabc06a",
+  "a444d0f6282f8b9af45f9101dd464b8213cd87d2eb2f21d961647feab38497b8",
+  "88bb50e1e9b27071a3e8daf010764fd84ed27e64472994df121007c3046db340",
+  "75502d0e825c2ca380483d633406fc970fce5cb85ba0d60d694a2b82f66ebfc4",
+  "986a578e02f40d18d113405176bd901d49292f460e70900a7c4da44c439fc777",
+  "e3b06e54449fff2b063e72286aedd9033ca2d62e7dafb84d3a3e354c064f5d1d",
+  "50e05f5fac0db97a28ee098454279f40a0681f59902b99ba46184829411e5fc8",
+  "fa8148a035604ad18d8a73d773c72cb6ed498f3fa5fe0e0fb614993f5acf9f6e",
+  "90e2b3dd2c9ba26aad080f28ce289902214b703d85209144586a6023ff857f89",
+  "63fcf7ba4aae72a024802f2f7c100c80fe5844e192e45c0b0d989d338ba5c0a3",
+  "cc9e7281382df266b4ec35019390fe3751f36cbe4f8f7ff589dccd8838cdba31",
+  "d8ddce9d59a76c6d5a4066ec6daa78d0e8e242e1db037b0910c49e3e83543674",
+  "2ac54d8e382de678eb8da2b90d8dc48485de6dc4393edae9b2e1fd6538deec60",
+  "15369d22621984a453dc4fb5f2ed29a1296203fff90fdb84a46b92798ca51528",
+  "70fa44435c211df45d1be8fe4bc9c8efeded8df1637f5d1310f883c702c71635",
+  "60d565f70b596eb5f9959f963e5a513acb160eae9ca4e3176ba92d08751cbb01"
+];
+function codeHash(c){return sha(c+"|tinka_salt")}
+function showGuest(){$("guestAuth").style.display="";$("ownerAuth").style.display="none";$("codeErr").textContent=""}
+function showOwner(){
+  $("guestAuth").style.display="none";$("ownerAuth").style.display="";
+  var creating=!LS.get("pwhash",null);
+  if(creating){
+    $("authSub").textContent="Придумай пароль главного — он хранится только в этом браузере.";
+    $("pw1").style.display="";$("pw2").style.display="";
+  }else{
+    $("authSub").textContent="Введи пароль главного.";
+    $("pw1").style.display="";$("pw2").style.display="none";
+  }
+  $("authErr").textContent="";
+}
+$("ownerLink").onclick=function(e){e.preventDefault();showOwner()};
+$("backLink").onclick=function(e){e.preventDefault();showGuest()};
+function codeEnter(){
+  var c=$("codeIn").value.trim();
+  if(c.length<4||c.length>32){$("codeErr").textContent="Код: от 4 до 32 символов.";return}
+  codeHash(c).then(function(hh){
+    if(BUILTIN.indexOf(hh)>=0||LS.get("codes",[]).indexOf(c)>=0){
+      LS.set("codeok",hh);openAppCode();sysMsg("Код принят. Доступ открыт.");
+    }else $("codeErr").textContent="Код не найден в базе. Попроси главного добавить его.";
+  });
+}
+$("codeBtn").onclick=codeEnter;
+$("codeIn").addEventListener("keydown",function(e){if(e.key==="Enter")codeEnter()});
+function authEnter(){
+  if($("ownerAuth").style.display==="none"||$("ownerKey").value!==OWNER_KEY){
+    if($("ownerAuth").style.display!=="none"){$("authErr").textContent="Ключ создателя неверный.";return}
+  }
+  var p=$("pw1").value;
+  if(!LS.get("pwhash",null)){
+    if(!pwOk(p)){$("authErr").textContent="Пароль: минимум 8 символов, буквы, цифры и спецсимвол.";return}
+    if(p!==$("pw2").value){$("authErr").textContent="Пароли не совпадают.";return}
+    sha(p+"|tinka_salt").then(function(hh){LS.set("pwhash",hh);LS.set("pwsalt","tinka_salt");openApp("main")});
+  }else{
+    sha(p+"|"+LS.get("pwsalt","tinka_salt")).then(function(hh){
+      if(hh===LS.get("pwhash"))openApp("main");else $("authErr").textContent="Неверный пароль.";
+    });
+  }
+}
+$("authBtn").onclick=authEnter;
+$("pw1").addEventListener("keydown",function(e){if(e.key==="Enter")authEnter()});
+$("pw2").addEventListener("keydown",function(e){if(e.key==="Enter")authEnter()});
+$("ownerKey").addEventListener("keydown",function(e){if(e.key==="Enter")$("pw1").focus()});
+showGuest();
+function openApp(role){
+  state.role=role;$("auth").style.display="none";$("app").classList.add("on");$("gear").style.display="";
+  if(!state.cur||!state.chats.some(function(c){return c.id===state.cur}))newChat();
+  renderChats();renderMsgs();
+}
+function openAppCode(){state.role="guest";$("auth").style.display="none";$("app").classList.add("on");$("gear").style.display="none";if(!state.cur||!state.chats.some(function(c){return c.id===state.cur}))newChat();renderChats();renderMsgs()}
+
+/* ---------- Чаты ---------- */
+function newChat(){
+  var c={id:Date.now()+"_"+Math.floor(Math.random()*1e5),title:"Новый чат",msgs:[]};
+  state.chats.unshift(c);state.cur=c.id;LS.set("chats",state.chats);LS.set("cur",state.cur);
+  renderChats();renderMsgs();greetIfNeeded(c);
+}
+function greetIfNeeded(c){
+  if(c.msgs.length===0){
+    var g="🎄 Привет! Я — Tinka AI, твой помощник. С наступающим Новым 2027 годом! Спроси что угодно, покажи фото через 📎 или поговори голосом через 🎙.";
+    c.msgs.push({r:"a",t:g});LS.set("chats",state.chats);renderMsgs();
+  }
+}
+$("plus").onclick=newChat;
+function renderChats(){
+  var el=$("chatlist");el.innerHTML="";
+  state.chats.forEach(function(c){
+    var d=document.createElement("div");d.className="chatitem"+(c.id===state.cur?" act":"");
+    var s=document.createElement("span");s.textContent=c.title;
+    var x=document.createElement("span");x.className="del";x.textContent="✕";x.title="Удалить";
+    x.onclick=function(e){e.stopPropagation();state.chats=state.chats.filter(function(z){return z.id!==c.id});
+      if(state.cur===c.id)state.cur=null;LS.set("chats",state.chats);LS.set("cur",state.cur);
+      if(!state.cur){if(state.chats.length){state.cur=state.chats[0].id;LS.set("cur",state.cur);renderChats();renderMsgs()}else newChat()}else{renderChats();renderMsgs()}};
+    d.appendChild(s);d.appendChild(x);
+    d.onclick=function(){state.cur=c.id;LS.set("cur",state.cur);renderChats();renderMsgs()};
+    el.appendChild(d);
+  });
+}
+function curChat(){return state.chats.find(function(c){return c.id===state.cur})}
+function renderMsgs(){
+  var el=$("msgs");el.innerHTML="";var c=curChat();if(!c)return;
+  c.msgs.forEach(function(m){
+    var d=document.createElement("div");d.className="msg "+m.r;
+    if(m.r==="a"){renderAssistant(d,m.t)}else{d.textContent=m.t}
+    el.appendChild(d);
+  });
+  if(state.busy&&stepTimer)stepsEl();
+  el.scrollTop=el.scrollHeight;
+}
+function sysMsg(t){var c=curChat();if(!c)return;c.msgs.push({r:"sys",t:t});LS.set("chats",state.chats);renderMsgs()}
+
+/* ---------- Рендер ответа: код-блоки ---------- */
+function renderAssistant(box,text){
+  var parts=text.split("```");var inCode=false;
+  parts.forEach(function(p,i){
+    if(i%2===0){if(p.trim()){var d=document.createElement("div");d.textContent=p;box.appendChild(d)}return}
+    var nl=p.indexOf("\n");var lang=nl>0?p.slice(0,nl).trim():"";var code=nl>0?p.slice(nl+1):p;
+    var cb=document.createElement("div");cb.className="codebox";
+    var bar=document.createElement("div");bar.className="bar";
+    var lg=document.createElement("span");lg.className="lang";lg.textContent=lang||"код";
+    var bRun=document.createElement("button");bRun.textContent="▶ Опробовать";
+    var bDl=document.createElement("button");bDl.textContent="⬇ Скачать файл";
+    var bCp=document.createElement("button");bCp.textContent="Копировать";
+    bar.appendChild(lg);bar.appendChild(bRun);bar.appendChild(bDl);bar.appendChild(bCp);
+    var pre=document.createElement("pre");pre.textContent=code.replace(/\n$/,"");
+    cb.appendChild(bar);cb.appendChild(pre);box.appendChild(cb);
+    bCp.onclick=function(){navigator.clipboard.writeText(code).then(function(){bCp.textContent="Скопировано ✓"});};
+    bDl.onclick=function(){download(lang,code)};
+    bRun.onclick=function(){runCode(lang,code,cb,bRun)};
+  });
+}
+function download(lang,code){
+  var name="file.txt";
+  if(/^html/i.test(lang))name="index.html";
+  else if(/^py/i.test(lang))name="script.py";
+  else if(/^(js|javascript)/i.test(lang))name="script.js";
+  else if(/^css/i.test(lang))name="style.css";
+  else if(/^json/i.test(lang))name="data.json";
+  var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([code],{type:"text/plain"}));
+  a.download=name;a.click();setTimeout(function(){URL.revokeObjectURL(a.href)},2000);
+}
+function mkPreview(cb,title){
+  var pv=document.createElement("div");pv.id="preview";
+  var pb=document.createElement("div");pb.className="pbar";
+  var t=document.createElement("span");t.textContent=title;
+  var x=document.createElement("button");x.textContent="✕ Закрыть";
+  pb.appendChild(t);pb.appendChild(x);
+  var holder=document.createElement("div");
+  pv.appendChild(pb);pv.appendChild(holder);cb.appendChild(pv);
+  x.onclick=function(){pv.remove()};
+  return pv;
+}
+function runCode(lang,code,cb,bRun){
+  var existing=cb.querySelector("#preview");if(existing){existing.remove();return}
+  if(/^html/i.test(lang)){
+    var pv=mkPreview(cb,"Живой предпросмотр");
+    var f=document.createElement("iframe");f.setAttribute("sandbox","allow-scripts allow-modals allow-popups allow-forms");
+    f.srcdoc=code;pv.querySelector("div:last-child").appendChild(f);
+    var c=curChat();if(c){c.msgs.push({r:"sys",t:"▶ Открыт предпросмотр HTML прямо в чате."});LS.set("chats",state.chats)}
+  }else if(/^(js|javascript)/i.test(lang)){
+    var pv2=mkPreview(cb,"Запуск JavaScript");
+    var out=document.createElement("pre");out.className="pout";out.textContent="Запускаю…";
+    pv2.querySelector("div:last-child").appendChild(out);
+    var f2=document.createElement("iframe");f2.setAttribute("sandbox","allow-scripts");
+    f2.srcdoc="<script>var _l=console.log;console.log=function(){parent.postMessage({log:Array.from(arguments).map(String).join(' ')},'*');_l.apply(console,arguments)};<\/script><script>"+code.replace(/<\/script>/gi,"<\\/script>")+"<\/script>";
+    var done=false;
+    var onMsg=function(e){if(e.data&&e.data.log){done=true;out.textContent+=(out.textContent&&out.textContent!=="Запускаю…"?"\n":"")+e.data.log}};
+    window.addEventListener("message",onMsg);
+    pv2.querySelector("div:last-child").appendChild(f2);
+    setTimeout(function(){window.removeEventListener("message",onMsg);
+      if(!done)out.textContent="Код ничего не вывел (или упал — проверь его).";},2500);
+  }else if(/^py/i.test(lang)){
+    var pv3=mkPreview(cb,"Запуск Python (Pyodide)");
+    var out3=document.createElement("pre");out3.className="pout";out3.textContent="Загружаю Python (~10 МБ, нужен интернет)…";
+    pv3.querySelector("div:last-child").appendChild(out3);
+    var f3=document.createElement("iframe");f3.setAttribute("sandbox","allow-scripts");
+    f3.srcdoc="<script src='https://cdn.jsdelivr.net/pyodide/v0.25.1/full/pyodide.js'><\/script><script>"+
+      "window.addEventListener('message',async function(e){if(!e.data||!e.data.pyc)return;"+
+      "try{let py=await loadPyodide();await py.runPythonAsync(\"import sys\\nclass Out:\\n    def write(self,s):\\n        parent.postMessage({log:s},'*')\\n    def flush(self):pass\\nsys.stdout=Out()\\nsys.stderr=Out()\");"+
+      "await py.runPythonAsync(e.data.pyc)}catch(err){parent.postMessage({log:'Ошибка: '+err},'*')}});<\/script>";
+    pv3.querySelector("div:last-child").appendChild(f3);
+    setTimeout(function(){
+      try{f3.contentWindow.postMessage({pyc:code},"*")}catch(e){out3.textContent="Предпросмотр Python требует интернета."}
+    },3500);
+    var onM=function(e){if(e.data&&typeof e.data.log==="string"&&pv3.isConnected){out3.textContent=(out3.textContent.includes("Загружаю")?"":out3.textContent)+e.data.log}};
+    window.addEventListener("message",onM);
+  }else{
+    var c2=curChat();if(c2)c2.msgs.push({r:"sys",t:"▶ Опробовать умею HTML, JavaScript и Python. Для «"+(lang||"этого")+"» запусти файл на компьютере."});LS.set("chats",state.chats);
+    setTimeout(renderMsgs,50);
+  }
+}
+
+/* ---------- Вложения ---------- */
+$("clip").onclick=function(){$("file").click()};
+$("file").onchange=function(e){
+  var files=Array.from(e.target.files||[]);
+  files.forEach(function(f){
+    if(/^image\//.test(f.type)){
+      var r=new FileReader();
+      r.onload=function(){state.attachments.push({type:"image",name:f.name,data:r.result});sysMsg("📎 Прикреплено фото: "+f.name)};
+      r.readAsDataURL(f);
+    }else{
+      var r2=new FileReader();
+      r2.onload=function(){state.attachments.push({type:"text",name:f.name,text:String(r2.result).slice(0,20000)});sysMsg("📎 Прикреплён файл: "+f.name)};
+      r2.readAsText(f);
+    }
+  });
+  e.target.value="";
+};
+
+/* ---------- Нейронка ---------- */
+function chatHistoryForAPI(){
+  var c=curChat();if(!c)return[];
+  return c.msgs.filter(function(m){return m.r==="u"||m.r==="a"}).slice(-200).map(function(m){return{role:m.r==="u"?"user":"assistant",content:m.t}});
+}
+function fetchTO(url,opt,ms){
+  return Promise.race([fetch(url,opt),new Promise(function(_,rj){setTimeout(function(){rj(new Error("timeout"))},ms)})]);
+}
+async function askTinka(){
+  var key=LS.get("sKey","").trim();
+  var messages=[{role:"system",content:LS.get("sSys",IDENTITY)}].concat(chatHistoryForAPI());
+  var at=state.attachments;
+  if(at.length){
+    var last=messages[messages.length-1];
+    var parts=[];
+    at.forEach(function(a){if(a.type==="text")parts.push({type:"text",text:"Файл "+a.name+":\n"+a.text});else parts.push({type:"text",text:"Фото: "+a.name});});
+    if(last&&last.role==="user"){last.content=[{type:"text",text:last.content}].concat(parts.filter(function(p){return p.type==="text"}).map(function(p){return{type:"text",text:p.text}}))}
+    else{messages.push({role:"user",content:[{type:"text",text:"Вот вложения:"}].concat(parts.filter(function(p){return p.type==="text"}))})}
+    at.forEach(function(a){if(a.type==="image"&&key){messages[messages.length-1].content.push({type:"image_url",image_url:{url:a.data}})}});
+  }
+  if(key){
+    var url=LS.get("sUrl","https://openrouter.ai/api/v1/chat/completions").trim();
+    var model=LS.get("sModel","openai/gpt-4o-mini").trim();
+    try{
+      var r=await fetchTO(url,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},body:JSON.stringify({model:model,messages:messages})},20000);
+      if(r.ok){var d=await r.json();return (d.choices&&d.choices[0]&&d.choices[0].message&&d.choices[0].message.content)||"Пустой ответ модели."}
+    }catch(e){}
+  }
+  try{
+    var r2=await fetchTO("https://text.pollinations.ai/openai",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:"openai",messages:messages})},20000);
+    if(r2.ok){var d2=await r2.json();return (d2.choices&&d2.choices[0]&&d2.choices[0].message&&d2.choices[0].message.content)||d2||"Пустой ответ."}
+  }catch(e2){}
+  try{
+    var q=encodeURIComponent(messages.filter(function(m){return m.role==="user"}).pop().content);
+    var r3=await fetchTO("https://text.pollinations.ai/"+q+"?system="+encodeURIComponent(IDENTITY),{},20000);
+    if(r3.ok)return await r3.text();
+  }catch(e3){}
+  throw new Error("net");
+}
+
+
+/* ---------- Шаги Tinka ---------- */
+var STEP_LIST=["Понимаю вопрос…","Учитываю контекст беседы…","Собираю ответ…","Дописываю детали…","Почти готово…"];
+var stepTimer=null,stepIdx=0;
+function stepsEl(){
+  var el=$("stepsBox");
+  if(!el){
+    el=document.createElement("div");el.id="stepsBox";el.className="msg a steps";
+    var sp=document.createElement("span");sp.id="stepsText";
+    var dd=document.createElement("span");dd.className="dots";
+    el.appendChild(sp);el.appendChild(dd);
+    $("msgs").appendChild(el);$("msgs").scrollTop=$("msgs").scrollHeight;
+  }
+  return el;
+}
+function showSteps(){
+  hideSteps();stepIdx=0;window.__stepsShown=true;
+  stepsEl().firstChild.textContent=STEP_LIST[0];
+  stepTimer=setInterval(function(){
+    stepIdx=Math.min(stepIdx+1,STEP_LIST.length-1);
+    var e=stepsEl();e.firstChild.textContent=STEP_LIST[stepIdx];
+    $("msgs").scrollTop=$("msgs").scrollHeight;
+  },2400);
+}
+function hideSteps(){
+  if(stepTimer){clearInterval(stepTimer);stepTimer=null;}
+  Array.prototype.slice.call(document.querySelectorAll(".steps")).forEach(function(e){e.remove()});
+}
+
+/* ---------- Отправка ---------- */
+function send(){
+  var inp=$("input"),t=inp.value.trim();
+  if(!t&&!state.attachments.length)return;
+  var c=curChat();if(!c)return;
+  var at=state.attachments;state.attachments=[];
+  var shown=t+(at.length?"  ["+at.length+" вложение(й)]":"");
+  c.msgs.push({r:"u",t:shown});
+  if(c.title==="Новый чат"&&t)c.title=t.slice(0,24);
+  LS.set("chats",state.chats);renderChats();renderMsgs();showSteps();
+  inp.value="";state.busy=true;
+  var c2=curChat();
+  askTinka().then(function(ans){
+    state.busy=false;hideSteps();
+    var cc=curChat();if(!cc)return;
+    cc.msgs.push({r:"a",t:ans});LS.set("chats",state.chats);renderMsgs();
+    speak(ans);
+  }).catch(function(){
+    state.busy=false;hideSteps();
+    var cc=curChat();if(!cc)return;
+    cc.msgs.push({r:"a",t:"Нет интернета или сервис недоступен. Попробуй ещё раз через минуту — или впиши ключ API в ⚙."});
+    LS.set("chats",state.chats);renderMsgs();
+  });
+}
+$("send").onclick=send;
+$("input").addEventListener("keydown",function(e){if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}});
+
+/* ---------- Озвучка ---------- */
+var voiceOn=false;
+$("snd").onclick=function(){
+  voiceOn=!voiceOn;
+  $("snd").textContent=voiceOn?"🔊":"🔇";
+  if(voiceOn)speak("Озвучка включена");
+};
+function pickVoice(){
+  var vs=window.speechSynthesis?speechSynthesis.getVoices():[];
+  var pref=LS.get("sVoice","");
+  if(pref){var v=vs.find(function(x){return x.name===pref});if(v)return v}
+  return vs.find(function(v){return /ru/i.test(v.lang)&&/female|Irina|Milena|Alena/.test(v.name)})||vs.find(function(v){return /ru/i.test(v.lang)})||vs[0];
+}
+function speak(text){
+  if(!voiceOn||!window.speechSynthesis)return;
+  var clean=text.replace(/```[\s\S]*?```/g," блок кода ").replace(/[*_#>]/g,"").slice(0,600);
+  if(!clean.trim())return;
+  speechSynthesis.cancel();
+  var u=new SpeechSynthesisUtterance(clean);
+  var v=pickVoice();if(v)u.voice=v;
+  u.lang="ru-RU";u.rate=parseFloat(LS.get("sRate",1))||1;
+  speechSynthesis.speak(u);
+}
+if(window.speechSynthesis)speechSynthesis.onvoiceschanged=function(){};
+
+/* ---------- Голосовой ввод ---------- */
+var rec=null,recActive=false,mediaStream=null,mediaRec=null,chunks=[],engine=LS.get("sEng","local");
+function vlog(t){sysMsg("🎤 "+t)}
+async function micCheck(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error("Браузер не даёт доступ к микрофону (нужен Chrome/Edge по HTTPS).");
+  try{var s=await navigator.mediaDevices.getUserMedia({audio:true});s.getTracks().forEach(function(t){t.stop()});return true}
+  catch(e){
+    if(e.name==="NotAllowedError")throw new Error("Микрофон запрещён. Нажми значок слева от адресной строки → «Разрешить микрофон» → обнови страницу.");
+    if(e.name==="NotFoundError")throw new Error("Микрофон не найден. Проверь, подключён ли он.");
+    throw new Error("Микрофон недоступен: "+e.message);
+  }
+}
+function cloudRec(){
+  return new Promise(function(res,rej){
+    var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(!SR){rej(new Error("no-sr"));return}
+    try{
+      var r=new SR();r.lang="ru-RU";r.interimResults=false;r.maxAlternatives=1;
+      var done=false;
+      r.onresult=function(e){done=true;res(e.results[0][0].transcript)};
+      r.onerror=function(e){done=true;rej(new Error(e.error))};
+      r.onend=function(){if(!done)rej(new Error("cloud-silent"))};
+      r.start();
+      setTimeout(function(){if(!done){try{r.stop()}catch(e){}rej(new Error("cloud-timeout"))}},4000);
+    }catch(e){rej(e)}
+  });
+}
+var localPipe=null;
+async function loadLocal(){
+  if(localPipe)return localPipe;
+  vlog("Шаг 3/3: качаю локальную модель whisper (~40 МБ, один раз)…");
+  var mod=await import("https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2");
+  mod.env.allowLocalModels=false;
+  localPipe=await mod.pipeline("automatic-speech-recognition","Xenova/whisper-tiny",{quantized:true,
+    progress_callback:function(p){if(p&&p.progress)vlog("Шаг 3/3: скачано "+Math.round(p.progress)+"%")}});
+  return localPipe;
+}
+async function toFloat32(blob){
+  var ab=await blob.arrayBuffer();
+  var ctx=new (window.AudioContext||window.webkitAudioContext)({sampleRate:16000});
+  var buf=await ctx.decodeAudioData(ab);
+  var ch=buf.numberOfChannels>1?buf.getChannelData(0):buf.getChannelData(0);
+  var arr=new Float32Array(ch.length);
+  for(var i=0;i<ch.length;i++)arr[i]=ch[i];
+  ctx.close();
+  return arr;
+}
+$("mic").onclick=async function(){
+  if(recActive){stopRec();return}
+  if(state.busy){vlog("Подожди — Tinka ещё отвечает.");return}
+  $("mic").classList.add("rec");
+  try{
+    vlog("Шаг 1/3: проверяю микрофон…");
+    await micCheck();
+    if(engine!=="local"){
+      vlog("Шаг 2/3: пробую облачное распознавание…");
+      try{
+        var txt=await cloudRec();
+        $("mic").classList.remove("rec");gotVoice(txt);return;
+      }catch(e){
+        vlog("Шаг 2/3: облачный недоступен ("+e.message+"). Перехожу на локальный.");
+      }
+    }else{
+      vlog("Шаг 2/3 пропущен: включён локальный режим.");
+    }
+    vlog("Шаг 3/3: готовлю локальное распознавание…");
+    await loadLocal();
+    startRec();
+  }catch(e){
+    $("mic").classList.remove("rec");
+    vlog("Не вышло: "+e.message);
+  }
+};
+function startRec(){
+  navigator.mediaDevices.getUserMedia({audio:true}).then(function(s){
+    mediaStream=s;chunks=[];
+    mediaRec=new MediaRecorder(s);
+    mediaRec.ondataavailable=function(e){if(e.data.size)chunks.push(e.data)};
+    mediaRec.onstop=async function(){
+      $("mic").classList.remove("rec");
+      s.getTracks().forEach(function(t){t.stop()});
+      var blob=new Blob(chunks,{type:mediaRec.mimeType||"audio/webm"});
+      if(blob.size<8000){vlog("Слишком короткая запись — скажи подольше.");return}
+      vlog("Шаг 3/3: распознаю…");
+      try{
+        var f32=await toFloat32(blob);
+        var pipe=await loadLocal();
+        var out=await pipe(f32,{language:"ru",task:"transcribe"});
+        gotVoice(out.text||"");
+      }catch(e){vlog("Ошибка распознавания: "+e.message)}
+    };
+    mediaRec.start();recActive=true;vlog("Слушаю… нажми 🎙 ещё раз, чтобы остановить.");
+  }).catch(function(e){$("mic").classList.remove("rec");vlog("Микрофон недоступен: "+e.message)});
+}
+function stopRec(){if(mediaRec&&mediaRec.state!=="inactive")mediaRec.stop();recActive=false}
+function gotVoice(t){
+  t=(t||"").trim();if(!t){vlog("Ничего не расслышала.");return}
+  vlog("Распознала: «"+t+"»");
+  if(LS.get("sAuto",true)){$("input").value=t;send()}
+  else $("input").value=t;
+}
+
+/* ---------- Настройки ---------- */
+$("gear").onclick=function(){
+  $("settings").classList.add("on");
+  $("sKey").value=LS.get("sKey","");$("sUrl").value=LS.get("sUrl","https://openrouter.ai/api/v1/chat/completions");
+  $("sModel").value=LS.get("sModel","openai/gpt-4o-mini");$("sSys").value=LS.get("sSys",IDENTITY);
+  $("sRate").value=LS.get("sRate",1);$("sAuto").checked=LS.get("sAuto",true);$("sEng").value=LS.get("sEng","local");
+  renderCodes();
+  if(window.speechSynthesis){
+    var sel=$("sVoice");sel.innerHTML="";
+    speechSynthesis.getVoices().forEach(function(v){var o=document.createElement("option");o.value=v.name;o.textContent=v.name+(v.lang?" ("+v.lang+")":"");if(v.name===LS.get("sVoice",""))o.selected=true;sel.appendChild(o)});
+  }
+};
+$("sClose").onclick=function(){$("settings").classList.remove("on")};
+$("sSave").onclick=function(){
+  LS.set("sKey",$("sKey").value.trim());LS.set("sUrl",$("sUrl").value.trim()||"https://openrouter.ai/api/v1/chat/completions");
+  LS.set("sModel",$("sModel").value.trim()||"openai/gpt-4o-mini");LS.set("sSys",$("sSys").value.trim()||IDENTITY);
+  LS.set("sRate",parseFloat($("sRate").value)||1);LS.set("sAuto",$("sAuto").checked);LS.set("sEng",$("sEng").value);
+  if($("sVoice").value)LS.set("sVoice",$("sVoice").value);
+  engine=LS.get("sEng","local");
+  $("settings").classList.remove("on");
+};
+document.querySelectorAll(".tabs button").forEach(function(b){
+  b.onclick=function(){
+    document.querySelectorAll(".tabs button").forEach(function(x){x.classList.remove("act")});b.classList.add("act");
+    document.querySelectorAll(".tab").forEach(function(x){x.classList.remove("on")});
+    $(b.dataset.t).classList.add("on");
+  };
+});
+$("sPw").onclick=function(){
+  var o=$("sOld").value,n=$("sNew").value;
+  sha(o+"|"+LS.get("pwsalt","tinka_salt")).then(function(h){
+    if(h!==LS.get("pwhash")){$("sPwMsg").className="hint bad";$("sPwMsg").textContent="Старый пароль неверный.";return}
+    if(!pwOk(n)){$("sPwMsg").className="hint bad";$("sPwMsg").textContent="Новый пароль слабый: нужно 8+ символов, буквы, цифры и спецсимвол.";return}
+    sha(n+"|"+LS.get("pwsalt","tinka_salt")).then(function(h2){LS.set("pwhash",h2);$("sPwMsg").className="hint ok";$("sPwMsg").textContent="Пароль изменён ✓";$("sOld").value="";$("sNew").value=""});
+  });
+};
+function renderCodes(){
+  var el=$("codeList");el.innerHTML="";
+  LS.get("codes",[]).forEach(function(cd){
+    var d=document.createElement("div");d.className="codeitem";
+    var s=document.createElement("span");s.textContent=cd;
+    var x=document.createElement("button");x.textContent="Удалить";x.className="btn";x.style.background="#8a8375";x.style.fontSize="13px";x.style.padding="4px 10px";
+    x.onclick=function(){LS.set("codes",LS.get("codes",[]).filter(function(z){return z!==cd}));renderCodes()};
+    d.appendChild(s);d.appendChild(x);el.appendChild(d);
+  });
+}
+$("sAddCode").onclick=function(){
+  var v=$("sCode").value.trim();
+  if(v.length<4||v.length>32){$("sCode").value="";return}
+  var codes=LS.get("codes",[]);
+  if(!codes.includes(v)){codes.push(v);LS.set("codes",codes)}
+  $("sCode").value="";renderCodes();
+};
+</script>
+</body>
+</html>
